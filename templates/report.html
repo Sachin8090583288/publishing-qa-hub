@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA report — {{ merged.get('qa_title') or run.url }}</title>
+<link rel="stylesheet" href="/static/hub.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 64px; }
+  .eyebrow {
+    font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+    color: #a5b4fc; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;
+  }
+  h1 { font-size: clamp(24px, 3vw, 32px); margin: 8px 0 6px; line-height: 1.2; letter-spacing: -0.02em; }
+  .meta { color: var(--muted); font-size: 13.5px; margin: 2px 0 16px; word-break: break-all; }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 22px; }
+  .hero-summary {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap; padding: 20px 22px; margin-bottom: 18px;
+  }
+  .cards {
+    flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .card .big { font-size: 24px; font-weight: 800; }
+  .card .lbl { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  section.rep-sec { padding: 20px 22px; margin: 0 0 18px; }
+  h2 { font-size: 17px; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  h3 { font-size: 15px; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  th, td { border: 1px solid var(--line); padding: 10px 11px; text-align: left; vertical-align: top; }
+  th {
+    background: rgba(15, 23, 42, 0.85); font-size: 11px;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+  }
+  td img { width: 86px; height: 54px; object-fit: cover; border-radius: 7px; display: block; margin-bottom: 6px; border: 1px solid var(--line); }
+  .note { color: var(--muted); font-size: 12.5px; margin-top: 5px; }
+  ul { margin: 6px 0; padding-left: 20px; }
+  li { margin: 5px 0; }
+  .loc { font-family: var(--mono); font-size: 12px; color: #cbd5e1; word-break: break-all; margin-top: 4px; }
+  .banner {
+    background: var(--warn-bg); border-left: 4px solid var(--warn);
+    padding: 11px 14px; border-radius: 8px; font-size: 13.5px; margin: 0 0 14px; color: #fde68a;
+  }
+  .scope { color: var(--muted); font-size: 12.5px; }
+  .dims { font-family: var(--mono); font-size: 12px; }
+  .finding-slide {
+    padding: 18px 20px; border-radius: 12px;
+    background: rgba(15, 23, 42, 0.72); border: 1px solid var(--line);
+  }
+  .finding-slide.lvl-fail { border-left: 4px solid var(--fail); }
+  .finding-slide.lvl-warn { border-left: 4px solid var(--warn); }
+  .finding-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .finding-how { margin-top: 10px; font-size: 13px; color: #cbd5e1; }
+  @media print {
+    .hero-summary, section.rep-sec { break-inside: avoid; }
+    .cards .card { background: #f8fafc !important; border-color: #cbd5e1 !important; }
+    th { background: #e2e8f0 !important; color: #0f172a !important; }
+    th, td { border-color: #cbd5e1 !important; }
+    .loc, .note, .scope { color: #334155 !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="mesh" class="mesh-canvas"></canvas>
+
+<div class="page-layer wrap">
+  <div class="eyebrow">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    Combined QA Report — Blog QA Checker × Framecheck
+  </div>
+  <h1>{{ merged.get('qa_title') or frame.get('article_title') or run.url }}</h1>
+  <div class="meta"><a href="{{ run.url }}" target="_blank" rel="noopener">{{ run.url }}</a></div>
+
+  <div class="toolbar">
+    <a class="ghost" href="/">← Back to Dashboard</a>
+    <a class="ghost" href="/api/history/{{ run.id }}.md">⬇ Download Markdown</a>
+    <a class="ghost" href="/api/export.csv?mode=fixes&run_id={{ run.id }}">⬇ Download CSV</a>
+    <button class="btn-primary" type="button" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  <div class="glass-card hero-summary">
+    <div class="gauge-box" data-score-gauge="{{ merged.get('score') if merged.get('score') is not none else '' }}">
+      <svg class="gauge-svg" viewBox="0 0 92 92">
+        <defs>
+          <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+        <circle class="gauge-bg" cx="46" cy="46" r="38"/>
+        <circle class="gauge-fg" cx="46" cy="46" r="38"/>
+      </svg>
+      <div class="gauge-val">
+        <strong data-count-to>{{ merged.get('score') if merged.get('score') is not none else '—' }}</strong>
+        <span>/100</span>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card"><div class="big">{{ merged.get('label') or '—' }}</div><div class="lbl">Combined verdict</div></div>
+      <div class="card"><div class="big">{{ merged.get('coverage') or '—' }}</div><div class="lbl">Tools responded</div></div>
+      <div class="card"><div class="big">{{ merged.get('fix_total') or 0 }}</div><div class="lbl">Fix-first items</div></div>
+      <div class="card"><div class="big">{{ (frame.get('summary') or {}).get('image_count', 0) }}</div><div class="lbl">Editorial images</div></div>
+    </div>
+  </div>
+  <div class="meta">Checked {{ run.checked_at or run.created_at }} · run #{{ run.id }}</div>
+
+  {% if merged.get('reasons') %}
+  <section class="glass-card rep-sec">
+    <h2>Why this verdict</h2>
+    <ul>{% for r in merged.get('reasons') or [] %}<li>{{ r }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  {% set priority_fixes = [] %}
+  {% for f in merged.get('fixes') or [] %}
+    {% if f.get('level') in ('fail', 'warn') %}
+      {% set _ = priority_fixes.append(f) %}
+    {% endif %}
+  {% endfor %}
+
+  {% if priority_fixes %}
+  <section class="glass-card rep-sec">
+    <h2>Priority Findings Walkthrough ({{ priority_fixes | length }} Must / Should Fix)</h2>
+    <div id="findings-carousel" class="carousel-wrap">
+      <div class="carousel-track">
+        {% for f in priority_fixes %}
+        <div class="carousel-slide">
+          <div class="finding-slide lvl-{{ f.get('level') }}">
+            <div class="finding-head">
+              <span class="pill p-{{ 'fail' if f.get('level') == 'fail' else 'warn' }}">{{ 'Must Fix' if f.get('level') == 'fail' else 'Should Fix' }}</span>
+              <span class="pill p-neutral">{{ f.get('source') }}</span>
+              <b>{{ f.get('title') }}</b>
+            </div>
+            <div class="note" style="color:var(--text)">{{ f.get('detail') }}</div>
+            {% if f.get('location') %}<div class="loc">📍 {{ f.get('location') }}</div>{% endif %}
+            {% if f.get('how') %}<div class="finding-how">→ {{ f.get('how') }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="carousel-controls">
+        <div class="carousel-dots"></div>
+        <div class="carousel-nav">
+          <button type="button" class="carousel-btn" data-prev aria-label="Previous finding">‹</button>
+          <button type="button" class="carousel-btn" data-next aria-label="Next finding">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="glass-card rep-sec">
+    <h2>Fix-first list ({{ merged.get('fix_total') or 0 }})</h2>
+    {% if merged.get('fixes') %}
+    <div style="overflow-x:auto">
+      <table>
+        <tr><th style="width:82px">Level</th><th style="width:120px">Source</th><th>Issue &amp; location</th><th>How to fix</th></tr>
+        {% for f in merged.get('fixes') or [] %}
+        <tr class="stagger-row" style="animation-delay: {{ loop.index0 * 35 }}ms">
+          <td><span class="pill p-{{ 'fail' if f.get('level') == 'fail' else ('warn' if f.get('level') == 'warn' else 'info') }}">{{ f.get('level') }}</span></td>
+          <td>{{ f.get('source') }}{% if f.get('scope') == 'site' %} <span class="pill p-neutral">site-wide</span>{% endif %}</td>
+          <td><b>{{ f.get('title') }}</b><div class="note">{{ f.get('detail') }}</div>
+              {% if f.get('location') %}<div class="loc">📍 {{ f.get('location') }}</div>{% endif %}</td>
+          <td>{{ f.get('how') or '' }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}<p>🎉 Nothing to fix — both tools are happy.</p>{% endif %}
+  </section>
+
+  <section class="glass-card rep-sec">
+    <h2>Blog QA Checker — {{ qa.get('verdict') if qa.get('ok') else 'unavailable' }}
+        {% if qa.get('score') is not none %}<span class="pill p-neutral">score {{ qa.get('score') }}</span>{% endif %}</h2>
+    {% if qa.get('ok') %}
+      {% for c in qa.get('checks') or [] %}
+      <h3>{{ c.get('num') }}. {{ c.get('name') }}
+        <span class="pill p-{{ 'pass' if c.get('status') == 'pass' else ('fail' if c.get('status') in ('fail','error') else 'warn') }}">{{ c.get('status') }}</span>
+      </h3>
+      {% if c.get('summary') %}<div class="note">{{ c.get('summary') }}</div>{% endif %}
+      {% set issues = issues_of(c) %}
+      {% if issues %}
+      <ul>
+        {% for i in issues %}
+        <li><span class="pill p-{{ 'fail' if i.get('level') == 'fail' else ('warn' if i.get('level') == 'warn' else ('pass' if i.get('level') == 'pass' else 'info')) }}">{{ i.get('level') }}</span>
+            {{ i.get('msg') }}
+            {% if i.get('how') %}<div class="note">→ {{ i.get('how') }}</div>{% endif %}
+            {% if i.get('location') %}<div class="loc">📍 {{ i.get('location') }}</div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% endfor %}
+      {% if qa.get('site_wide') %}<h3>Site-wide</h3><ul>{% for s in qa.get('site_wide') %}<li>{{ s.get('msg') if s is mapping else s }}</li>{% endfor %}</ul>{% endif %}
+      {% if qa.get('tips') %}<h3>Tips</h3><ul>{% for t in qa.get('tips') %}<li>{{ t.get('msg') if t is mapping else t }}</li>{% endfor %}</ul>{% endif %}
+    {% else %}
+      <p class="note">{{ qa.get('error') or 'Blog QA Checker did not respond for this run.' }}</p>
+    {% endif %}
+  </section>
+
+  <section class="glass-card rep-sec">
+    <h2>Framecheck / audit — combined image audit</h2>
+    {% if frame.get('error') %}
+      <p class="note">{{ frame.get('error') }}</p>
+    {% else %}
+      {% set s = frame.get('summary') or {} %}
+      {% if frame.get('ai_reviewed') or frame.get('ai_message') %}
+      <div class="banner">Optional AI visual review completed for {{ frame.get('ai_reviewed') or s.get('manual_visual', 0) }} image(s). Treat these as editorial recommendations, not automatic publishing decisions.</div>
+      {% endif %}
+      <div class="cards" style="margin-bottom:14px">
+        <div class="card"><div class="big">{{ s.get('image_count', 0) }}</div><div class="lbl">editorial images in scope</div></div>
+        <div class="card"><div class="big">{{ s.get('dimensions_failed', 0) }}</div><div class="lbl">failing exact 16:9</div></div>
+        <div class="card"><div class="big">{{ s.get('size_failed', 0) }}</div><div class="lbl">over 2 MB limit</div></div>
+        <div class="card"><div class="big">{{ s.get('missing_alt', 0) }}</div><div class="lbl">missing alt text</div></div>
+        <div class="card"><div class="big">{{ frame.get('ai_reviewed') or s.get('manual_visual', 0) }}</div><div class="lbl">AI visual reviews</div></div>
+      </div>
+      <p class="scope">N = full native/original source · W = largest valid published WebP · 16:9 test: width × 9 = height × 16</p>
+      <div style="overflow-x:auto">
+        <table>
+          <tr>
+            <th>Image and published heading</th><th>Heading–image relevance</th>
+            <th>Exact published alt text</th><th>Alt text–image relevance</th>
+            <th>Placement / structure</th><th>Dimensions / 16:9</th>
+            <th>File size / 2 MB limit</th>
+          </tr>
+          {% for im in frame.get('images') or [] %}
+          {% set hr = st(im.get('heading_relevance')) %}{% set ar = st(im.get('alt_relevance')) %}
+          {% set dm = st(im.get('dimensions')) %}{% set fs = st(im.get('file_size')) %}{% set pl = st(im.get('placement')) %}
+          <tr class="stagger-row" style="animation-delay: {{ loop.index0 * 45 }}ms">
+            <td>
+              {% if im.get('native', {}).get('url') %}<img src="{{ im.native.url }}" alt="">{% endif %}
+              <b>{{ 'FEATURED IMAGE' if im.get('is_featured') else 'BODY IMAGE ' ~ im.get('ordinal', '') }}</b><br>
+              {{ im.get('heading') or '' }}
+              {% if im.get('native', {}).get('url') %}<br><a href="{{ im.native.url }}" target="_blank" rel="noopener">Open source ↗</a>{% endif %}
+            </td>
+            <td><span class="pill p-{{ hr[0] if hr[0] in ('pass','fail','warn') else 'warn' }}">{{ hr[0] or 'manual' }}</span>
+                <div class="note">{{ hr[1] }}</div></td>
+            <td>{% if im.get('alt') %}“{{ im.get('alt') }}”{% else %}<span class="pill p-fail">missing</span>{% endif %}</td>
+            <td><span class="pill p-{{ ar[0] if ar[0] in ('pass','fail','warn') else 'warn' }}">{{ ar[0] or 'manual' }}</span>
+                <div class="note">{{ ar[1] }}</div></td>
+            <td><span class="pill p-{{ pl[0] if pl[0] in ('pass','fail','warn') else 'info' }}">{{ pl[0] or 'n/a' }}</span>
+                <div class="note">{{ pl[1] }}</div></td>
+            <td class="dims">
+              {% if im.get('native', {}).get('width') %}N · {{ im.native.get('format') or 'native' }} {{ im.native.width }} × {{ im.native.height }}<br>{% endif %}
+              {% if im.get('webp', {}).get('width') %}W · WEBP {{ im.webp.width }} × {{ im.webp.height }}<br>{% endif %}
+              <span class="pill p-{{ dm[0] if dm[0] in ('pass','fail','warn') else 'info' }}">16:9 {{ dm[0] }}</span>
+            </td>
+            <td>
+              <span class="pill p-{{ fs[0] if fs[0] in ('pass','fail','warn') else 'info' }}">{{ fs[0] or 'n/a' }}</span>
+              {% if im.get('native', {}).get('bytes') %}<div class="note">{{ (im.native.bytes / 1024) | round(0) | int }} KB native</div>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% if frame.get('scope_note') %}<p class="scope">{{ frame.get('scope_note') }}</p>{% endif %}
+      <p class="scope">Technical checks use the live bytes returned by the public source URL. AI results are advisory and should be confirmed by an editor; source URLs, final crop decisions, and publishing changes remain under your control.</p>
+    {% endif %}
+  </section>
+</div>
+
+<script src="/static/hub.js"></script>
+<script>
+  HubUI.initParticleMesh("mesh");
+  HubUI.animateScoreGauges(document);
+  HubUI.initCarousel(document.getElementById("findings-carousel"));
+</script>
+</body>
+</html>
