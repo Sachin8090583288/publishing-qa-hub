@@ -1,0 +1,17 @@
+# Keep secrets and local data OUT of the deployed image.
+.git
+.gitignore
+.github
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# local-only files
+sync_config.json
+qa_history.db
+session_secret.txt
+.env
+samples/
+mock_webhook.py
+*.zip
