@@ -1,0 +1,20 @@
+# --- secrets and local data: NEVER commit these -------------------------------
+sync_config.json        # holds the sheet-sync queue token
+qa_history.db           # your audit history (SQLite)
+session_secret.txt
+.env
+*.pem
+*.crt
+*.key
+
+# --- build / editor noise ----------------------------------------------------
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.idea/
+.vscode/
+
+# --- local samples and dev-only scratch --------------------------------------
+samples/
+mock_webhook.py
