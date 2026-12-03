@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing QA Hub — Blog QA × Framecheck</title>
+<link rel="stylesheet" href="/static/hub.css">
+<style>
+  .shell { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header.topbar {
+    position: sticky; top: 0; z-index: 10;
+    border-bottom: 1px solid var(--line);
+    background: rgba(7, 11, 20, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 14px 20px; font-weight: 800; font-size: 16px; }
+  .brand small { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+  .brand .logout {
+    margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--muted);
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--panel-2);
+  }
+  .brand .logout:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
+  main { padding: 26px 20px 44px; }
+  h1 {
+    font-size: clamp(22px, 3vw, 28px); margin: 0 0 6px; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 20%, #a5b4fc 80%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .card {
+    background: var(--panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
+  }
+  .dash-slide {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.68);
+    border: 1px solid var(--line);
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .stat-tile {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(7, 11, 20, 0.55);
+    border: 1px solid var(--line);
+  }
+  .stat-tile strong { display: block; font-size: 20px; font-weight: 800; color: #e2e8f0; }
+  .stat-tile span { font-size: 11.5px; color: var(--muted); }
+  textarea {
+    width: 100%; min-height: 92px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 13px; resize: vertical;
+  }
+  .opts { display: flex; gap: 16px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+  .opts label { display: flex; gap: 7px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  #progress { display: none; }
+  .prog-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+  }
+  .prog-item:last-child { border-bottom: none; }
+  .prog-url { flex: 1; font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid var(--line-strong);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .8s linear infinite; display: inline-block; flex-shrink: 0;
+  }
+  .result { display: none; }
+  .rhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .rhead h3 { margin: 8px 0 4px; font-size: 18px; }
+  .reasons { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 0; }
+  .reason { font-size: 12.5px; color: var(--muted); background: rgba(15, 23, 42, 0.72); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+  .partial-box {
+    background: var(--warn-bg); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-top: 12px;
+  }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .col { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+  .col h4 { margin: 0 0 10px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .verdictline { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .checks { list-style: none; padding: 0; margin: 0; }
+  .checks li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; display: flex; gap: 8px; align-items: flex-start; }
+  .checks li:first-child { border-top: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+  .dot.pass { background: var(--pass); } .dot.warn { background: var(--warn); } .dot.manual { background: #64748b; }
+  .cname { font-weight: 600; min-width: 120px; }
+  .cmsg { color: var(--muted); font-size: 12.5px; }
+  .fixes { list-style: none; padding: 0; margin: 10px 0 0; }
+  .fixes li { padding: 11px 13px; border: 1px solid var(--line); border-left: 3px solid var(--fail); border-radius: 10px; margin-bottom: 9px; background: rgba(15, 23, 42, 0.65); }
+  .fixes li.lvl-manual, .fixes li.lvl-tip { border-left-color: #64748b; }
+  .fixes li.lvl-warn { border-left-color: var(--warn); }
+  .fix-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fix-title { font-weight: 700; font-size: 13.5px; }
+  .sev { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+  .sev-fail { background: var(--fail-bg); color: #fca5a5; }
+  .sev-warn { background: var(--warn-bg); color: #fde68a; }
+  .sev-manual, .sev-tip { background: var(--info-bg); color: #bae6fd; }
+  .src { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px; background: rgba(99, 102, 241, 0.16); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.35); }
+  .src.fc { background: rgba(139, 92, 246, 0.16); color: #d8b4fe; border-color: rgba(139, 92, 246, 0.4); }
+  .site-tag { font-size: 10.5px; padding: 2px 6px; border-radius: 5px; background: var(--info-bg); color: #7dd3fc; }
+  .fix-loc { font-family: var(--mono); font-size: 11.5px; color: #cbd5e1; margin-top: 5px; word-break: break-all; }
+  .fix-detail { font-size: 13px; color: #cbd5e1; margin-top: 5px; word-break: break-word; }
+  .fix-how { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .fix-how::before { content: "→ "; color: var(--accent); }
+  .imgs { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
+  .imgs th { text-align: left; color: var(--muted); font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .imgs td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .imgs tr:last-child td { border-bottom: none; }
+  .thumb { width: 64px; height: 36px; object-fit: cover; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); }
+  .st { font-weight: 700; font-size: 11.5px; }
+  .st.pass { color: #4ade80; } .st.fail { color: #f87171; } .st.manual, .st.unknown { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 8px 0; }
+  .errbox { background: var(--fail-bg); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; border-radius: 10px; padding: 12px 14px; font-size: 13.5px; margin-top: 10px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+  pre { background: rgba(7, 11, 20, 0.85); border: 1px solid var(--line); border-radius: 9px; padding: 10px; overflow: auto; font-size: 11.5px; max-height: 320px; }
+  .foot { color: var(--muted); font-size: 12.5px; text-align: center; padding: 20px 0 30px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sec-head h2 { margin: 0; font-size: 17px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hist-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .hist-item:first-of-type { border-top: none; }
+  .hist-main { flex: 1; min-width: 220px; cursor: pointer; }
+  .hist-main:hover .hist-url { color: #a5b4fc; }
+  .hist-title { font-weight: 600; font-size: 14px; }
+  .hist-url { color: var(--muted); font-family: var(--mono); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+  .hist-meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .hist-score { font-weight: 800; font-size: 16px; min-width: 34px; text-align: right; }
+  .iconbtn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer; font-weight: 500; }
+  .iconbtn:hover { border-color: var(--accent); color: var(--text); }
+  .iconbtn.danger:hover { border-color: var(--fail); color: #f87171; }
+  .syncbox { background: rgba(15, 23, 42, 0.62); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .syncbox h4 { margin: 0 0 6px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .syncrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .syncrow input[type=text] { flex: 1; min-width: 240px; padding: 9px 11px; font-size: 12.5px; font-family: var(--mono); }
+  .sync-status { font-size: 12.5px; margin-top: 8px; min-height: 18px; }
+  .steps { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; padding-left: 18px; }
+  .steps li { margin: 3px 0; }
+  .finding-slide { padding: 14px 16px; border-radius: 10px; background: rgba(7, 11, 20, 0.55); border: 1px solid var(--line); }
+  .finding-slide.lvl-fail { border-left: 3px solid var(--fail); }
+  .finding-slide.lvl-warn { border-left: 3px solid var(--warn); }
+  @media (max-width: 820px) {
+    .cols { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .brand small { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="mesh" class="mesh-canvas"></canvas>
+
+<header class="topbar page-layer">
+  <div class="shell brand">
+    <span class="brand-mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+    </span>
+    Publishing QA Hub
+    <small>Unified Blog QA × Framecheck Engine</small>
+    <a class="logout" href="/logout" title="Sign out of the hub">Log out</a>
+  </div>
+</header>
+
+<main class="shell page-layer">
+  <h1>Check a post with both tools at once</h1>
+  <p class="sub">Paste one or more article URLs (one per line). Blog QA and the image audit run in-process in parallel, then merge into one fix-first report.</p>
+
+  <div class="card">
+    <div id="dash-carousel" class="carousel-wrap">
+      <div class="carousel-track">
+        <div class="carousel-slide">
+          <div class="dash-slide">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <b>Workspace Telemetry</b>
+              <span class="pill partial">In-Process Dual Engine</span>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-tile"><strong id="stat-total">0</strong><span>Total Audits</span></div>
+              <div class="stat-tile"><strong id="stat-avg">—</strong><span>Avg QA Score</span></div>
+              <div class="stat-tile"><strong id="stat-ready">0</strong><span>Ready Posts</span></div>
+              <div class="stat-tile"><strong id="stat-synced">0</strong><span>Sheet Synced</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="carousel-slide">
+          <div class="dash-slide">
+            <b>Quick-Start Presets</b>
+            <p class="cmsg" style="margin:4px 0 10px">Load a sample URL into the runner to test both engines end-to-end.</p>
+            <div class="btnrow">
+              <button type="button" class="ghost" data-preset="https://holisticmoms.org/baby-shower-messages/">Load Sample WordPress Post</button>
+              <button type="button" class="ghost" data-preset="https://example.com">Load Minimal Reachability Test</button>
+              <button type="button" class="ghost" id="clear-urls-btn">Clear Input</button>
+            </div>
+          </div>
+        </div>
+        <div class="carousel-slide">
+          <div class="dash-slide">
+            <b>Integrated Modules Active</b>
+            <p class="cmsg" style="margin:6px 0 0">
+              <b>Blog QA Checker</b> (H1/H2 structure, SEO meta, broken links, WordPress checks) ·
+              <b>Framecheck</b> (native &amp; WebP 16:9 geometry, 2 MB limit, alt-text &amp; Gemini Vision review) ·
+              <b>7-Column Sync</b> (TSV, CSV, XLSX, Apps Script pull queue).
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="carousel-controls">
+        <div class="carousel-dots"></div>
+        <div class="carousel-nav">
+          <button type="button" class="carousel-btn" data-prev aria-label="Previous slide">‹</button>
+          <button type="button" class="carousel-btn" data-next aria-label="Next slide">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <textarea id="urls" placeholder="https://example.com/your-article&#10;https://example.com/another-post" spellcheck="false"></textarea>
+    <div class="opts">
+      <label><input type="checkbox" id="fresh"> Force fresh scan (skip cache)</label>
+      <label><input type="checkbox" id="aireview"> Framecheck AI visual review (Gemini)</label>
+      <button class="ghost" id="sheetbtn" type="button">Load URLs from publishing sheet…</button>
+      <span style="flex:1"></span>
+      <button class="btn-primary" id="runbtn" type="button">Run both checks →</button>
+    </div>
+    <div id="sheetrow" style="display:none;margin-top:12px" class="row">
+      <input id="sheeturl" placeholder="Paste the Google Sheet URL (must be link-readable)" style="flex:1;min-width:260px;padding:10px 12px;font-size:13px">
+      <button class="ghost" id="sheetgo" type="button">Import</button>
+    </div>
+    <div id="sheetmsg" style="display:none;font-size:13px;margin-top:8px"></div>
+  </div>
+
+  <div class="card" id="progress"></div>
+
+  <div class="result" id="results"></div>
+
+  <div class="card" id="history">
+    <div class="sec-head">
+      <h2>History</h2>
+      <div class="btnrow">
+        <button class="ghost" id="csvruns" type="button" title="One row per run">⬇ Runs CSV</button>
+        <button class="ghost" id="csvfixes" type="button" title="One row per fix">⬇ Fixes CSV</button>
+        <button class="ghost" id="syncall" type="button">☁ Sync all to sheet</button>
+        <button class="ghost" id="clearhist" type="button">Clear…</button>
+      </div>
+    </div>
+    <div id="histlist"><p class="empty">No runs yet — your checked articles will appear here.</p></div>
+
+    <div class="syncbox">
+      <h4>Sheet sync — pick whichever is easiest</h4>
+      <div class="syncrow">
+        <button class="ghost" id="copyclnew" type="button">📋 Copy filled checklist (newest run)</button>
+        <button class="ghost" id="xlsxnew" type="button">⬇ Excel</button>
+        <span class="cmsg">no setup at all — paste straight into your Google Sheet</span>
+      </div>
+      <div class="sync-status" id="syncstatus"></div>
+      <p class="cmsg" style="margin:2px 0 12px">
+        <b>Easy mode:</b> run a check → <b>📋</b> (here, or on any run in History) → open your
+        checklist sheet, click cell <b>A1</b> of a fresh copy → <b>Ctrl/Cmd+V</b>. The cells line up
+        with your real sheet, including the new <b>QA Status</b> and <b>QA Notes (auto)</b> columns.
+        <b>⬇ Excel</b> gives the same thing as a formatted .xlsx with a <b>QA Log</b> tab.
+      </p>
+      <details>
+        <summary>Automatic mode — one paste into Apps Script (optional)</summary>
+        <div class="syncrow" style="margin-top:8px">
+          <button class="ghost" id="copyscript" type="button">⧉ Copy ready-to-paste script</button>
+          <span class="cmsg">HUB_URL + token are already filled in — nothing else to edit</span>
+        </div>
+        <ol class="steps">
+          <li>In your sheet: <b>Extensions → Apps Script</b> → select all (<code>Ctrl/Cmd+A</code>) → delete → <b>paste</b> → <b>Save</b>. That's the only edit.</li>
+          <li>Close the editor and <b>reload the sheet</b> → <b>QA Hub → Sync pending runs now</b>. Every not-yet-synced run lands in the checklist + QA Log and ticks off here. Prefer hands-free? <b>QA Hub → Auto-sync: install 5-min trigger</b>.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>Why pull mode? (constants only · old push mode)</summary>
+        <p class="cmsg" style="margin:6px 0 0">
+          Your Workspace admin blocks anonymous Apps Script web apps, so the hub cannot push to your
+          deployment — every push bounces off a Google login page. Pull mode flips the direction:
+          the sheet, running as <i>you</i> inside the domain, fetches pending runs from this
+          dashboard through a token-protected queue. Treat the token like a password: it only lives
+          in your script, and it's the only thing that can read your queued results.
+        </p>
+        <div class="syncrow" style="margin-top:10px">
+          <button class="ghost" id="copyhub" type="button">⧉ Copy just HUB_URL + HUB_TOKEN</button>
+          <span class="cmsg">for pasting over the two <code>var</code> lines at the top of Code.gs, then Save.</span>
+        </div>
+        <div class="syncrow" style="margin-top:10px">
+          <input type="text" id="syncurl" placeholder="push mode (needs 'Anyone' access): https://script.google.com/…/exec" spellcheck="false">
+          <label style="display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px;cursor:pointer">
+            <input type="checkbox" id="autoSync"> auto-push each run
+          </label>
+          <button class="ghost" id="savesync" type="button">Save</button>
+          <button class="ghost" id="testsync" type="button">Test push</button>
+        </div>
+      </details>
+      <details>
+        <summary>What gets written to your Daily Checklist</summary>
+        <p class="cmsg" style="margin:6px 0 0">
+          Two new columns appear at the right of your checklist — <b>QA Status</b>
+          (<span class="pill pass" style="padding:1px 8px;font-size:11px">Pass</span>
+          <span class="pill warn" style="padding:1px 8px;font-size:11px">Needs fix</span>
+          <span class="pill fail" style="padding:1px 8px;font-size:11px">Fail</span>
+          <span class="pill partial" style="padding:1px 8px;font-size:11px">Check manually</span>)
+          and <b>QA Notes (auto)</b>, which carries the exact issue, the file or link it came from,
+          and the suggested fix for that row. Your own <b>Status</b> and <b>Notes / Action taken</b>
+          columns are never modified. <b>Article title</b> and <b>URL</b> in the header block are
+          filled only when empty; <b>Date / Published by</b> is left alone. Every run also appends a
+          timestamped row to a <b>QA Log</b> tab (created automatically).
+        </p>
+        <p class="cmsg" style="margin:6px 0 0">
+          Rows the tools cannot verify — Tables, Lists / bullets, FAQ &amp; FAQ schema,
+          Videos / embeds / buttons, Image placement, Tables &amp; mobile formatting, Desktop view,
+          Horizontal scrolling, Status &amp; date/time and the whole Wrap-up stage — are
+          <b>left blank</b> for you to fill. If the sheet's URL field already holds a
+          <b>different</b> article, the checklist is left completely untouched and the run is only
+          logged to QA Log. With several checklist tabs in one spreadsheet, the tab whose URL
+          matches is the one that gets filled.
+        </p>
+      </details>
+    </div>
+  </div>
+
+  <p class="foot">Unified Publishing QA Hub (In-Process Blog QA Checker × Framecheck) · runs are stored locally in this dashboard; nothing is shared unless you enable sheet sync.</p>
+</main>
+
+<script src="/static/hub.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const VERDICT_PILL = { "Ready":"pass", "Needs Fixes":"warn", "Not Ready":"fail", "Partial":"partial" };
+const VERDICT_EMOJI = { "Ready":"🟢", "Needs Fixes":"🟡", "Not Ready":"🔴", "Partial":"⚪" };
+const QA_PILL = { "Ready":"pass", "Needs fixes":"warn", "Not ready":"fail" };
+const SEV_LABEL = { "fail":"BLOCKER", "warn":"SHOULD FIX", "manual":"MANUAL CHECK", "tip":"TIP" };
+
+HubUI.initParticleMesh("mesh");
+HubUI.initCarousel(document.getElementById("dash-carousel"));
+
+document.querySelectorAll("[data-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    $("#urls").value = btn.dataset.preset;
+    $("#urls").focus();
+  });
+});
+const clearBtn = $("#clear-urls-btn");
+if (clearBtn) clearBtn.addEventListener("click", () => { $("#urls").value = ""; $("#urls").focus(); });
+
+function parseUrls() {
+  return $("#urls").value.split(/\n+/).map(s => s.trim()).filter(Boolean);
+}
+
+$("#sheetbtn").onclick = () => {
+  const row = $("#sheetrow");
+  row.style.display = row.style.display === "none" ? "flex" : "none";
+};
+
+$("#sheetgo").onclick = async () => {
+  const msg = $("#sheetmsg");
+  msg.style.display = "block";
+  msg.style.color = "var(--muted)";
+  msg.textContent = "Reading sheet…";
+  try {
+    const res = await fetch("/api/sheet-urls", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ sheet_url: $("#sheeturl").value })
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.style.color = "#f87171"; msg.textContent = data.error || "Import failed."; return; }
+    if (!data.urls.length) { msg.style.color = "#f87171"; msg.textContent = "No URLs found in the sheet."; return; }
+    const existing = new Set(parseUrls());
+    const merged = parseUrls().concat(data.urls.filter(u => !existing.has(u)));
+    $("#urls").value = merged.join("\n");
+    msg.style.color = "#4ade80";
+    msg.textContent = `Imported ${data.count} URL${data.count === 1 ? "" : "s"}.`;
+  } catch (e) {
+    msg.style.color = "#f87171"; msg.textContent = "Import failed (network error).";
+  }
+};
+
+function renderQAChecks(qa) {
+  if (!qa.ok) return `<div class="errbox">${esc(qa.error || "Blog QA failed.")}</div>`;
+  const items = (qa.checks || []).map(c => {
+    const cls = c.status === "pass" ? "pass" : (c.status === "warn" ? "warn" : "manual");
+    const issues = (c.issues || []).filter(i => i.level !== "pass");
+    const msg = issues.length ? issues[0].msg : (c.summary || "");
+    const more = issues.length > 1 ? ` <span class="cmsg">(+${issues.length - 1} more)</span>` : "";
+    return `<li><span class="dot ${cls}"></span><span class="cname">${esc(c.name)}</span><span class="cmsg">${esc(msg)}${more}</span></li>`;
+  }).join("");
+  return `<ul class="checks">${items}</ul>`;
+}
+
+function renderFrame(frame) {
+  if (frame.error) return `<div class="errbox">${esc(frame.error)}</div>`;
+  const s = frame.summary || {};
+  const chips = [
+    ["Images", s.image_count], ["16:9 fails", s.dimensions_failed],
+    ["Over 2 MB", s.size_failed], ["Missing alt", s.missing_alt]
+  ].map(([k,v]) => `<span class="reason">${esc(k)}: <b>${v ?? 0}</b></span>`).join("");
+  const imgs = frame.images || [];
+  if (!imgs.length) return `<div class="reasons">${chips}</div><p class="empty">No editorial images found in scope.</p>`;
+  const stOf = (x) => (x && typeof x === "object")
+    ? { s: x.status || "unknown", n: x.note || "" }
+    : { s: x || "unknown", n: "" };
+  const pill = (x) => {
+    const o = stOf(x);
+    return `<span class="st ${esc(o.s)}">${esc(o.s)}</span>${o.n ? `<div class="cmsg">${esc(o.n)}</div>` : ""}`;
+  };
+  const rows = imgs.map((im, idx) => {
+    const nat = im.native || {};
+    const webp = im.webp || {};
+    const src = nat.url || "";
+    const thumb = src ? `<img class="thumb" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<div class="thumb"></div>`;
+    const label = im.is_featured ? "Featured" : `#${im.ordinal ?? "?"}`;
+    const dimsLines = [
+      nat.width ? `N · ${nat.width} × ${nat.height}` : "",
+      webp.width ? `W · ${webp.width} × ${webp.height}` : "",
+    ].filter(Boolean).join("<br>");
+    const kb = nat.bytes ? `<div class="cmsg">${Math.round(nat.bytes / 1024)} KB native</div>` : "";
+    return `<tr class="stagger-row" style="animation-delay:${idx * 45}ms">
+      <td>${thumb}<b>${esc(label)}</b><div class="cmsg">${esc(im.heading || "")}</div>${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">source ↗</a>` : ""}</td>
+      <td>${pill(im.heading_relevance)}</td>
+      <td>${im.alt ? `“${esc(im.alt)}”` : `<span class="st fail">missing</span>`}</td>
+      <td>${pill(im.alt_relevance)}</td>
+      <td>${pill(im.placement)}</td>
+      <td>${dimsLines ? `<div class="cmsg">${dimsLines}</div>` : ""}${pill(im.dimensions)}</td>
+      <td>${pill(im.file_size)}${kb}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="reasons">${chips}</div>
+    <div style="overflow-x:auto">
+    <table class="imgs"><thead><tr>
+      <th>Image and published heading</th><th>Heading–image relevance</th>
+      <th>Exact published alt text</th><th>Alt text–image relevance</th>
+      <th>Placement / structure</th><th>Dimensions / 16:9</th><th>File size / 2 MB limit</th>
+    </tr></thead>
+    <tbody>${rows}</tbody></table>
+    </div>
+    ${frame.scope_note ? `<details><summary>Scope note</summary><p class="cmsg">${esc(frame.scope_note)}</p></details>` : ""}`;
+}
+
+function renderFixes(merged) {
+  const fixes = merged.fixes || [];
+  if (!fixes.length) return `<p class="empty">🎉 Nothing to fix — both tools are happy.</p>`;
+  const priority = fixes.filter(f => f.level === "fail" || f.level === "warn");
+  const carouselHtml = priority.length ? `
+    <div class="carousel-wrap findings-carousel" style="margin:10px 0 14px">
+      <div class="carousel-track">
+        ${priority.map(f => `
+          <div class="carousel-slide">
+            <div class="finding-slide lvl-${esc(f.level)}">
+              <div class="fix-top">
+                <span class="sev sev-${esc(f.level)}">${esc(SEV_LABEL[f.level] || String(f.level).toUpperCase())}</span>
+                <span class="src ${f.source === "Framecheck" ? "fc" : ""}">${esc(f.source)}</span>
+                <span class="fix-title">${esc(f.title)}</span>
+              </div>
+              ${f.location ? `<div class="fix-loc">📍 ${esc(f.location)}</div>` : ""}
+              <div class="fix-detail">${esc(f.detail)}</div>
+              ${f.how ? `<div class="fix-how">${esc(f.how)}</div>` : ""}
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <div class="carousel-controls">
+        <div class="carousel-dots"></div>
+        <div class="carousel-nav">
+          <button type="button" class="carousel-btn" data-prev aria-label="Previous finding">‹</button>
+          <button type="button" class="carousel-btn" data-next aria-label="Next finding">›</button>
+        </div>
+      </div>
+    </div>` : "";
+  const total = merged.fix_total > fixes.length ? `<p class="cmsg" style="margin:4px 0 0">Showing top ${fixes.length} of ${merged.fix_total} items.</p>` : "";
+  const items = fixes.map((f, idx) => `
+    <li class="lvl-${esc(f.level)} stagger-row" style="animation-delay:${idx * 30}ms">
+      <div class="fix-top">
+        <span class="sev sev-${esc(f.level)}">${esc(SEV_LABEL[f.level] || String(f.level).toUpperCase())}</span>
+        <span class="src ${f.source === "Framecheck" ? "fc" : ""}">${esc(f.source)}</span>
+        <span class="fix-title">${esc(f.title)}</span>
+        ${f.scope === "site" ? `<span class="site-tag">site-wide</span>` : ""}
+      </div>
+      ${f.location ? `<div class="fix-loc" title="${esc(f.location)}">📍 ${esc(f.location)}</div>` : ""}
+      <div class="fix-detail">${esc(f.detail)}</div>
+      ${f.how ? `<div class="fix-how">${esc(f.how)}</div>` : ""}
+    </li>`).join("");
+  return `${carouselHtml}<ul class="fixes">${items}</ul>${total}`;
+}
+
+function renderResult(r) {
+  const m = r.merged;
+  const pill = VERDICT_PILL[m.label] || "neutral";
+  const emoji = VERDICT_EMOJI[m.label] || "";
+  const qaVerdict = r.qa && r.qa.ok ? r.qa.verdict : "—";
+  const qaPill = QA_PILL[qaVerdict] || "neutral";
+  const fcOk = r.frame && !r.frame.error;
+  const fcPill = !fcOk ? "neutral" : (() => {
+    const s = r.frame.summary || {};
+    if ((s.size_failed || 0) > 0) return "fail";
+    if ((s.dimensions_failed || 0) > 0 || (s.missing_alt || 0) > 0) return "warn";
+    return "pass";
+  })();
+  const fcLabel = !fcOk ? "Unavailable"
+    : (fcPill === "pass" ? "All pass" : fcPill === "fail" ? "Over limit" : "Issues found");
+
+  const scoreAttr = m.score != null ? m.score : "";
+  const scoreHtml = `
+    <div class="gauge-box" data-score-gauge="${esc(scoreAttr)}">
+      <svg class="gauge-svg" viewBox="0 0 92 92">
+        <defs>
+          <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#6366f1"/>
+            <stop offset="100%" stop-color="#06b6d4"/>
+          </linearGradient>
+        </defs>
+        <circle class="gauge-bg" cx="46" cy="46" r="38"/>
+        <circle class="gauge-fg" cx="46" cy="46" r="38"/>
+      </svg>
+      <div class="gauge-val">
+        <strong data-count-to>${m.score != null ? m.score : "—"}</strong>
+        <span>/100</span>
+      </div>
+    </div>`;
+
+  const reasons = (m.reasons || []).map(x => `<span class="reason">${esc(x)}</span>`).join("");
+  const title = m.qa_title || r.url;
+  const missing = m.partial || [];
+  let banner = "";
+  if (missing.length === 2) {
+    banner = `<div class="errbox">Neither tool returned a result — no verdict possible.</div>`;
+  } else if (missing.length === 1) {
+    banner = `<div class="partial-box">⚪ Partial run — ${esc(missing[0])} did not respond (${esc(m.coverage || "1/2")} coverage). ${m.label === "Partial" ? "Re-run to get a full verdict." : "Verdict is based on the tool that succeeded."}</div>`;
+  }
+
+  return `
+  <div class="card">
+    <div class="rhead">
+      <div>
+        <span class="pill ${pill}">${emoji} ${esc(m.label)}</span>
+        <h3>${esc(title)}</h3>
+        <div class="cmsg" style="font-family:var(--mono)">${esc(r.url)}</div>
+      </div>
+      ${scoreHtml}
+    </div>
+    <div class="reasons">${reasons}</div>
+    ${banner}
+    <div class="syncrow" style="margin:12px 0 0">
+      <button class="ghost" data-report="${r.run_id}" type="button">📄 Full report (print / PDF)</button>
+      <button class="ghost" data-md="${r.run_id}" type="button">⬇ Markdown</button>
+      <span class="cmsg">the same tables, alt texts &amp; downloads each tool shows on its own</span>
+    </div>
+
+    <div class="cols">
+      <div class="col">
+        <h4>Blog QA Checker</h4>
+        <div class="verdictline"><span class="pill ${qaPill}">${esc(qaVerdict)}</span>
+          ${r.qa && r.qa.ok ? `<span class="cmsg">${esc((r.qa.counts||{}).pass ?? (r.qa.counts||{}).checks_passed ?? "")} checks passed · ${esc((r.qa.counts||{}).should ?? 0)} should-fix</span>` : ""}
+        </div>
+        ${renderQAChecks(r.qa || {})}
+      </div>
+      <div class="col">
+        <h4>Framecheck / audit</h4>
+        <div class="verdictline"><span class="pill ${fcPill}">${esc(fcLabel)}</span>
+          ${fcOk ? `<span class="cmsg">${esc((r.frame.summary||{}).image_count ?? 0)} editorial image(s)</span>` : ""}
+        </div>
+        ${renderFrame(r.frame || {error:"No data"})}
+      </div>
+    </div>
+
+    <h4 style="margin:20px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">Fix first — merged from both tools</h4>
+    ${renderFixes(m)}
+
+    <details><summary>Raw JSON</summary><pre>${esc(JSON.stringify(r, null, 2))}</pre></details>
+  </div>`;
+}
+
+function enhanceResults() {
+  const resultsEl = $("#results");
+  HubUI.animateScoreGauges(resultsEl);
+  resultsEl.querySelectorAll(".findings-carousel").forEach(el => HubUI.initCarousel(el));
+}
+
+/* ------------------------------------------------ history / export / sync */
+async function loadHistory() {
+  const el = $("#histlist");
+  try {
+    const res = await fetch("/api/history");
+    const data = await res.json();
+    const items = data.items || [];
+    const totalEl = $("#stat-total"), avgEl = $("#stat-avg"), readyEl = $("#stat-ready"), syncedEl = $("#stat-synced");
+    if (totalEl) totalEl.textContent = String(items.length);
+    if (readyEl) readyEl.textContent = String(items.filter(r => r.verdict === "Ready").length);
+    if (syncedEl) syncedEl.textContent = String(items.filter(r => r.sheet_synced).length);
+    if (avgEl) {
+      const scored = items.map(r => r.score).filter(s => typeof s === "number");
+      avgEl.textContent = scored.length ? String(Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)) : "—";
+    }
+    if (!items.length) {
+      el.innerHTML = `<p class="empty">No runs yet — your checked articles will appear here.</p>`;
+      return;
+    }
+    el.innerHTML = items.map(r => {
+      const pill = VERDICT_PILL[r.verdict] || "neutral";
+      const emoji = VERDICT_EMOJI[r.verdict] || "";
+      const when = (r.created_at || "").replace("T", " ");
+      const sync = r.sheet_synced
+        ? `<span title="synced to sheet">☁️</span>`
+        : (r.sheet_error ? `<span title="${esc(r.sheet_error)}" style="color:#f87171">☁️!</span>` : `<span title="not synced" style="opacity:.4">☁️</span>`);
+      return `
+      <div class="hist-item" data-id="${r.id}">
+        <div class="hist-main" data-open="${r.id}">
+          <div class="hist-title">${esc(r.title || "(untitled)")}</div>
+          <div class="hist-url">${esc(r.url)}</div>
+        </div>
+        <span class="pill ${pill}">${emoji} ${esc(r.verdict)}</span>
+        <span class="hist-score">${r.score ?? "—"}</span>
+        <span class="hist-meta">${r.fix_total} fix${r.fix_total === 1 ? "" : "es"} · ${esc(when)}</span>
+        ${sync}
+        <button class="iconbtn" data-rep="${r.id}" title="Full report — same tables as the two tools, print / PDF">📄</button>
+        <button class="iconbtn" data-copycl="${r.id}" title="Copy the filled checklist — paste into Google Sheets">📋</button>
+        <button class="iconbtn" data-xlsx="${r.id}" title="Download the filled checklist as Excel">⬇</button>
+        <button class="iconbtn" data-sync="${r.id}" title="Sync this run to the sheet">☁</button>
+        <button class="iconbtn danger" data-del="${r.id}" title="Delete">✕</button>
+      </div>`;
+    }).join("");
+  } catch (e) {
+    el.innerHTML = `<p class="empty">History unavailable (${esc(String(e.message || e))}).</p>`;
+  }
+}
+
+async function openRun(id) {
+  try {
+    const res = await fetch(`/api/history/${id}`);
+    if (!res.ok) throw new Error((await res.json()).error || `HTTP ${res.status}`);
+    const data = await res.json();
+    const resultsEl = $("#results");
+    resultsEl.style.display = "block";
+    resultsEl.innerHTML = renderResult(data);
+    enhanceResults();
+    resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    alert("Could not open run: " + (e.message || e));
+  }
+}
+
+$("#histlist").addEventListener("click", async (ev) => {
+  const open = ev.target.closest("[data-open]");
+  if (open) { openRun(open.dataset.open); return; }
+  const del = ev.target.closest("[data-del]");
+  if (del) {
+    if (!confirm("Delete this run from history?")) return;
+    await fetch(`/api/history/${del.dataset.del}`, { method: "DELETE" });
+    loadHistory();
+    return;
+  }
+  const ccl = ev.target.closest("[data-copycl]");
+  if (ccl) { await copyChecklist(ccl.dataset.copycl, ccl); return; }
+  const rep = ev.target.closest("[data-rep]");
+  if (rep) { window.open(`/report/${rep.dataset.rep}`, "_blank"); return; }
+  const xls = ev.target.closest("[data-xlsx]");
+  if (xls) { location.href = `/api/checklist.xlsx?run_id=${xls.dataset.xlsx}`; return; }
+  const syn = ev.target.closest("[data-sync]");
+  if (syn) {
+    syn.disabled = true; syn.textContent = "…";
+    try {
+      const res = await fetch(`/api/sync/${syn.dataset.sync}`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      setSyncStatus(true, "Synced ✓ " + syncSummary(data.result || data));
+    } catch (e) {
+      setSyncStatus(false, e.message || String(e));
+    }
+    syn.disabled = false; syn.textContent = "☁";
+    loadHistory();
+  }
+});
+
+$("#results").addEventListener("click", (ev) => {
+  const rep = ev.target.closest("[data-report]");
+  if (rep) { window.open(`/report/${rep.dataset.report}`, "_blank"); return; }
+  const md = ev.target.closest("[data-md]");
+  if (md) { location.href = `/api/history/${md.dataset.md}.md`; }
+});
+
+function syncSummary(info) {
+  if (!info || typeof info !== "object") return "";
+  if (info.skipped_reason) return `— checklist left alone (${info.skipped_reason}); logged to QA Log`;
+  if (info.layout === "list") {
+    return `— sheet row ${info.matched_row || ("appended " + info.created_row)} updated`;
+  }
+  const bits = [];
+  if (info.rows_filled != null) bits.push(`${info.rows_filled} checklist rows filled`);
+  if (info.rows_not_auto_checked) bits.push(`${info.rows_not_auto_checked} left for you`);
+  if (info.url_claim === "claimed") bits.push("URL + title written to the header");
+  return bits.length ? "— " + bits.join(", ") : "";
+}
+
+function setSyncStatus(ok, msg) {
+  const el = $("#syncstatus");
+  el.textContent = msg;
+  el.style.color = ok ? "#4ade80" : "#f87171";
+}
+
+async function copyChecklist(runId, btn) {
+  const old = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "…"; }
+  try {
+    const res = await fetch(`/api/checklist.tsv${runId ? `?run_id=${runId}` : ""}`);
+    const txt = await res.text();
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try { msg = JSON.parse(txt).error || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    await copyText(txt);
+    const filled = res.headers.get("X-Checklist-Rows-Filled") || "?";
+    const blank = res.headers.get("X-Checklist-Rows-Blank") || "?";
+    setSyncStatus(true, `Checklist copied — ${filled} rows filled, ${blank} left for you. In your sheet: click A1 of a fresh copy → Ctrl/Cmd+V.`);
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+  if (btn) { btn.disabled = false; btn.textContent = old; }
+}
+
+$("#copyclnew").onclick = () => copyChecklist("", $("#copyclnew"));
+$("#xlsxnew").onclick = async () => {
+  try {
+    const data = await (await fetch("/api/history")).json();
+    const newest = (data.items || [])[0];
+    if (!newest) { setSyncStatus(false, "No runs yet — check an article first."); return; }
+    location.href = `/api/checklist.xlsx?run_id=${newest.id}`;
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+};
+
+$("#csvruns").onclick = () => { location.href = "/api/export.csv?mode=runs"; };
+$("#csvfixes").onclick = () => { location.href = "/api/export.csv?mode=fixes"; };
+
+$("#clearhist").onclick = async () => {
+  if (!confirm("Delete ALL runs from history? This cannot be undone.")) return;
+  await fetch("/api/history", { method: "DELETE" });
+  loadHistory();
+};
+
+$("#syncall").onclick = async () => {
+  const btn = $("#syncall");
+  btn.disabled = true; btn.textContent = "Syncing…";
+  try {
+    const res = await fetch("/api/sync", { method: "POST", headers: {"Content-Type":"application/json"}, body: "{}" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const msg = data.errors.length
+      ? `Synced ${data.synced}, ${data.errors.length} failed: ${data.errors[0].error}`
+      : `Synced ${data.synced} run(s) ✓` + (data.skipped ? ` — ${data.skipped} only logged (their checklist tab holds a different article)` : "");
+    setSyncStatus(data.errors.length === 0, msg);
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+  btn.disabled = false; btn.textContent = "☁ Sync all to sheet";
+  loadHistory();
+};
+
+async function loadSyncCfg() {
+  try {
+    const cfg = await (await fetch("/api/sync-config")).json();
+    $("#syncurl").value = cfg.appscript_url || "";
+    $("#autoSync").checked = !!cfg.auto_sync;
+  } catch (e) {}
+}
+
+$("#savesync").onclick = async () => {
+  try {
+    const res = await fetch("/api/sync-config", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ appscript_url: $("#syncurl").value.trim(), auto_sync: $("#autoSync").checked })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    setSyncStatus(true, "Settings saved ✓");
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+};
+
+$("#testsync").onclick = async () => {
+  setSyncStatus(true, "Testing connection…");
+  try {
+    await fetch("/api/sync-config", {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ appscript_url: $("#syncurl").value.trim(), auto_sync: $("#autoSync").checked })
+    });
+    const runs = await (await fetch("/api/history")).json();
+    const items = runs.items || [];
+    if (!items.length) { setSyncStatus(false, "No runs to test with yet — run a check first."); return; }
+    const res = await fetch(`/api/sync/${items[0].id}`, { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    setSyncStatus(true, "Connection works ✓ " + syncSummary(data.result || data));
+    loadHistory();
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+};
+
+async function copyText(txt) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(txt);
+    return;
+  }
+  const ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  document.execCommand("copy");
+  ta.remove();
+}
+
+$("#copyscript").onclick = async () => {
+  try {
+    const txt = await (await fetch("/api/appscript-ready.gs")).text();
+    if (txt.indexOf("var HUB_URL = '';") !== -1) {
+      throw new Error("The copy came back without the hub address filled in — reload the page and try again.");
+    }
+    await copyText(txt);
+    $("#copyscript").textContent = "copied ✓";
+    setSyncStatus(true, "Copied — everything is already filled in. Extensions → Apps Script → Ctrl/Cmd+A → paste → Save.");
+    setTimeout(() => { $("#copyscript").textContent = "⧉ Copy ready-to-paste script"; }, 1500);
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+};
+
+$("#copyhub").onclick = async () => {
+  try {
+    const cfg = await (await fetch("/api/sync-config")).json();
+    const txt = `var HUB_URL = '${location.origin}';\nvar HUB_TOKEN = '${cfg.queue_token}';`;
+    await copyText(txt);
+    setSyncStatus(true, "Copied both constants — paste them over the two var lines at the top of Code.gs, then Save.");
+  } catch (e) {
+    setSyncStatus(false, e.message || String(e));
+  }
+};
+
+$("#runbtn").onclick = async () => {
+  const urls = parseUrls();
+  if (!urls.length) { $("#urls").focus(); return; }
+  const btn = $("#runbtn");
+  btn.disabled = true; btn.textContent = "Running…";
+  const fresh = $("#fresh").checked, ai = $("#aireview").checked;
+
+  const prog = $("#progress");
+  prog.style.display = "block";
+  const stepsHtml = `
+    <div class="pipeline" id="scan-pipeline">
+      <div class="pipe-step active" data-step="0"><span class="pipe-num">1</span>Fetching Pages</div>
+      <div class="pipe-step" data-step="1"><span class="pipe-num">2</span>Blog QA Rules</div>
+      <div class="pipe-step" data-step="2"><span class="pipe-num">3</span>Image Relevance</div>
+      <div class="pipe-step" data-step="3"><span class="pipe-num">4</span>7-Col Report</div>
+    </div>`;
+  prog.innerHTML = stepsHtml + urls.map((u,i) =>
+    `<div class="prog-item" id="p${i}"><span class="spinner"></span><span class="prog-url">${esc(u)}</span><span class="pill neutral">queued</span></div>`
+  ).join("");
+
+  let pipeIdx = 0;
+  const pipeTimer = setInterval(() => {
+    const steps = prog.querySelectorAll(".pipe-step");
+    if (pipeIdx < 3) {
+      steps[pipeIdx].classList.remove("active");
+      steps[pipeIdx].classList.add("done");
+      pipeIdx++;
+      steps[pipeIdx].classList.add("active");
+    }
+  }, 1100);
+
+  const resultsEl = $("#results");
+  resultsEl.style.display = "block";
+  resultsEl.innerHTML = "";
+  const done = [];
+
+  async function runOne(u, i) {
+    const item = document.getElementById("p" + i);
+    try {
+      const res = await fetch("/api/run", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ url: u, fresh, ai_review: ai })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      const pillCls = VERDICT_PILL[data.merged.label] || "neutral";
+      item.querySelector(".spinner").remove();
+      item.querySelector(".pill").className = "pill " + pillCls;
+      item.querySelector(".pill").textContent = (VERDICT_EMOJI[data.merged.label] || "") + " " + data.merged.label;
+      done[i] = data;
+    } catch (e) {
+      item.querySelector(".spinner").remove();
+      const p = item.querySelector(".pill");
+      p.className = "pill partial"; p.textContent = "⚪ Partial";
+      done[i] = { url: u, qa: {ok:false, error:String(e.message||e)}, frame: {error:String(e.message||e)},
+                  merged: { label:"Partial", reasons:[String(e.message||e)], fixes:[], fix_total:0, score:null,
+                            qa_title:"", partial:["Blog QA","Framecheck"], coverage:"0/2" } };
+    }
+    resultsEl.innerHTML = done.filter(Boolean).map(renderResult).join("");
+    enhanceResults();
+    resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const CONC = 2;
+  let next = 0;
+  async function worker() {
+    while (next < urls.length) {
+      const i = next++;
+      await runOne(urls[i], i);
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(CONC, urls.length)}, worker));
+
+  clearInterval(pipeTimer);
+  prog.querySelectorAll(".pipe-step").forEach(s => { s.classList.remove("active"); s.classList.add("done"); });
+
+  btn.disabled = false; btn.textContent = "Run both checks →";
+  loadHistory();
+};
+
+/* init */
+loadHistory();
+loadSyncCfg();
+</script>
+</body>
+</html>
