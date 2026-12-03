@@ -121,11 +121,16 @@ def _adapt_blog_qa(url, raw):
                 "scope": "post",
             })
 
+    total_checks = totals.get("total", 0) or 0
+    passed_checks = totals.get("passed", 0) or 0
+    score_val = round((passed_checks / total_checks) * 100) if total_checks > 0 else None
+
     return {
         "ok": True,
         "url": url,
         "title": meta.get("title") or url,
         "verdict": verdict,
+        "score": score_val,
         "counts": {
             "must": len(fix_first),
             "should": 0,
@@ -145,7 +150,7 @@ class QAClient:
 
     def check(self, url, fresh=False, user="qa-hub"):
         try:
-            raw = blog_qa_engine.scan(url, render=False)
+            raw = blog_qa_engine.scan(url, do_render=False)
             return _adapt_blog_qa(url, raw)
         except Exception as exc:
             return {"ok": False, "url": url, "error": f"Blog QA failed ({exc.__class__.__name__}: {exc})."}
