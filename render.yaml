@@ -5,19 +5,24 @@
 # redeploys; keys marked `sync: false` are asked for once and never committed.
 services:
   - type: web
-    name: publishing-qa-hub
+    name: publishing-qa
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
-      # --- the hub's own front door (same idea as Blog QA Checker's password)
+      # --- the hub's own front door
       - key: TEAM_PASSWORD
         sync: false
-      # --- password the hub uses to log into Blog QA Checker on your behalf
-      - key: QA_PASSWORD
+      # --- Gemini / OpenAI-compatible Vision API for image relevance checks
+      - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_BASE_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai
+      - key: OPENAI_VISION_MODEL
+        value: gemini-3.5-flash-lite
       # --- sheet-sync secret. MUST stay identical across deploys, otherwise an
       #     already-pasted Apps Script stops working. Render generates it once.
       - key: QA_QUEUE_TOKEN
@@ -25,14 +30,9 @@ services:
       # --- signs the login session cookie
       - key: SECRET_KEY
         generateValue: true
-      # --- writable data dir (attach a Render Disk here to keep history forever)
+      # --- writable data dir (attach a Render Disk at /data to keep history forever)
       - key: DATA_DIR
-        value: /data
-      # --- the two tools this hub drives
-      - key: QA_BASE
-        value: https://blog-qa-checker.onrender.com
-      - key: FC_BASE
-        value: https://image-relevance-content-checker.onrender.com
+        value: /tmp/qa_hub_data
       # --- how many days a login stays valid
       - key: SESSION_DAYS
         value: "30"
